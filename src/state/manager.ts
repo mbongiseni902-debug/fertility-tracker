@@ -19,10 +19,13 @@ export interface StorageAdapter {
   kind: string;
   // Read
   list<T extends StoredEntity>(entity: EntityKind): Promise<T[]>;
+  listByUser<T extends StoredEntity>(entity: EntityKind, userId: string): Promise<T[]>;
   get<T extends StoredEntity>(entity: EntityKind, id: string): Promise<T | null>;
+  getByUser<T extends StoredEntity>(entity: EntityKind, id: string, userId: string): Promise<T | null>;
   // Write
   put<T extends StoredEntity>(entity: EntityKind, record: T): Promise<void>;
   del(entity: EntityKind, id: string): Promise<void>;
+  delByUser(entity: EntityKind, id: string, userId: string): Promise<void>;
   // Batch / sync
   batchPut<T extends StoredEntity>(entity: EntityKind, records: T[]): Promise<void>;
   sync(): Promise<{ pushed: number; pulled: number }>;
@@ -44,22 +47,48 @@ export class MemoryStorageAdapter implements StorageAdapter {
   async list<T extends StoredEntity>(entity: EntityKind): Promise<T[]> {
     return Array.from(this.bucket(entity).values()) as T[];
   }
+
+  async listByUser<T extends StoredEntity>(entity: EntityKind, userId: string): Promise<T[]> {
+    return Array.from(this.bucket(entity).values())
+      .filter((e: any) => e.userId === userId) as T[];
+  }
+
   async get<T extends StoredEntity>(entity: EntityKind, id: string): Promise<T | null> {
     return (this.bucket(entity).get(id) ?? null) as T | null;
   }
+
+  async getByUser<T extends StoredEntity>(entity: EntityKind, id: string, userId: string): Promise<T | null> {
+    const entity_ = this.bucket(entity).get(id);
+    if (entity_ && (entity_ as any).userId === userId) {
+      return entity_ as T;
+    }
+    return null;
+  }
+
   async put<T extends StoredEntity>(entity: EntityKind, record: T): Promise<void> {
     this.bucket(entity).set(record.id, record);
   }
+
   async del(entity: EntityKind, id: string): Promise<void> {
     this.bucket(entity).delete(id);
   }
+
+  async delByUser(entity: EntityKind, id: string, userId: string): Promise<void> {
+    const entity_ = this.bucket(entity).get(id);
+    if (entity_ && (entity_ as any).userId === userId) {
+      this.bucket(entity).delete(id);
+    }
+  }
+
   async batchPut<T extends StoredEntity>(entity: EntityKind, records: T[]): Promise<void> {
     const b = this.bucket(entity);
     for (const r of records) b.set(r.id, r);
   }
+
   async sync(): Promise<{ pushed: number; pulled: number }> {
     return { pushed: 0, pulled: 0 };
   }
+
   async isAvailable(): Promise<boolean> {
     return true;
   }
@@ -92,11 +121,17 @@ export function createInitialState(): FertilityState {
 export class FertilityStateManager {
   private state: FertilityState;
   private storage: StorageAdapter;
+  private userId: string;
   private listeners: Set<(s: FertilityState) => void> = new Set();
 
-  constructor(storage: StorageAdapter) {
+  constructor(storage: StorageAdapter, userId: string) {
     this.storage = storage;
+    this.userId = userId;
     this.state = createInitialState();
+  }
+
+  getUserId(): string {
+    return this.userId;
   }
 
   getState(): FertilityState {
@@ -116,15 +151,15 @@ export class FertilityStateManager {
     try {
       const [cycles, periodDays, fertileWindows, ovulationMarkers, bbtEntries,
         cervicalMucusEntries, symptomEntries, moodEntries, aiInsights] = await Promise.all([
-        this.storage.list<Cycle>('cycle'),
-        this.storage.list<PeriodDay>('period-day'),
-        this.storage.list<FertileWindow>('fertile-window'),
-        this.storage.list<OvulationMarker>('ovulation-marker'),
-        this.storage.list<BBTEntry>('bbt'),
-        this.storage.list<CervicalMucusEntry>('cervical-mucus'),
-        this.storage.list<SymptomEntry>('symptom'),
-        this.storage.list<MoodEntry>('mood'),
-        this.storage.list<AIInsightCard>('ai-insight'),
+        this.storage.listByUser<Cycle>('cycle', this.userId),
+        this.storage.listByUser<PeriodDay>('period-day', this.userId),
+        this.storage.listByUser<FertileWindow>('fertile-window', this.userId),
+        this.storage.listByUser<OvulationMarker>('ovulation-marker', this.userId),
+        this.storage.listByUser<BBTEntry>('bbt', this.userId),
+        this.storage.listByUser<CervicalMucusEntry>('cervical-mucus', this.userId),
+        this.storage.listByUser<SymptomEntry>('symptom', this.userId),
+        this.storage.listByUser<MoodEntry>('mood', this.userId),
+        this.storage.listByUser<AIInsightCard>('ai-insight', this.userId),
       ]);
       this.state = {
         ...this.state,
@@ -140,18 +175,30 @@ export class FertilityStateManager {
   }
 
   async put<T extends StoredEntity>(entity: EntityKind, record: T): Promise<void> {
+    if ((record as any).userId !== this.userId) {
+      throw new Error('Ownership violation: cannot write data for another user');
+    }
     await this.storage.put(entity, record);
     this.merge(entity, record as StoredEntity);
     this.emit();
   }
 
   async del(entity: EntityKind, id: string): Promise<void> {
-    await this.storage.del(entity, id);
+    const existing = await this.storage.getByUser(entity, id, this.userId);
+    if (!existing) {
+      throw new Error('Ownership violation: cannot delete data for another user');
+    }
+    await this.storage.delByUser(entity, id, this.userId);
     this.remove(entity, id);
     this.emit();
   }
 
   async batchPut<T extends StoredEntity>(entity: EntityKind, records: T[]): Promise<void> {
+    for (const r of records) {
+      if ((r as any).userId !== this.userId) {
+        throw new Error('Ownership violation: cannot write data for another user');
+      }
+    }
     await this.storage.batchPut(entity, records);
     for (const r of records) this.merge(entity, r);
     this.emit();
@@ -161,6 +208,14 @@ export class FertilityStateManager {
     const result = await this.storage.sync();
     await this.load();
     return result;
+  }
+
+  async getById<T extends StoredEntity>(entity: EntityKind, id: string): Promise<T | null> {
+    return this.storage.getByUser(entity, id, this.userId);
+  }
+
+  async listByUser<T extends StoredEntity>(entity: EntityKind): Promise<T[]> {
+    return this.storage.listByUser(entity, this.userId);
   }
 
   private merge(entity: EntityKind, record: StoredEntity) {
