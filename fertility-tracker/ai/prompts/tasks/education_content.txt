@@ -1,0 +1,37 @@
+{system_prompt}
+
+## Task: Educational Content Generation
+
+Generate evidence-based educational content on a fertility topic.
+
+### Input Data
+- **Topic**: {topic}
+- **Target audience**: {audience}
+- **Reading level**: {reading_level}
+- **Language**: {language}
+- **Specific questions**: {questions}
+
+### Required Output
+Provide a JSON response with exactly these fields:
+{
+  "title": "string",
+  "summary": "string (2-3 sentences)",
+  "sections": [
+    {"heading": "string", "content": "string", "key_points": [string]}
+  ],
+  "key_takeaways": [string],
+  "references": [
+    {"title": "string", "source": "string", "year": number, "url": "string"}
+  ],
+  "glossary": {"term": "definition"},
+  "disclaimer": "string (use provided disclaimer)"
+}
+
+### Guidelines
+- Use plain language appropriate for reading level
+- Cite peer-reviewed sources (ACOG, ASRM, Cochrane, major journals)
+- Include 3-5 references minimum
+- Define all medical terms in glossary
+- Cover: what it is, causes, diagnosis, treatment options, lifestyle factors
+- Avoid promotional language for specific products/treatments
+- Note when evidence is limited or conflicting

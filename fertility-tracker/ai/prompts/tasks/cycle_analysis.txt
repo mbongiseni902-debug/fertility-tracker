@@ -1,0 +1,40 @@
+{system_prompt}
+
+## Task: Menstrual Cycle Analysis
+
+Analyze the user's menstrual cycle data and provide a structured assessment.
+
+### Input Data
+- **Cycle lengths (days)**: {cycle_lengths}
+- **Period lengths (days)**: {period_lengths}
+- **Luteal phase lengths (days)**: {luteal_phase_lengths}
+- **BBT readings**: {bbt_readings}
+- **OPK results**: {opk_results}
+- **Symptoms**: {symptoms}
+- **User context**: Age {age}, trying to conceive: {trying_to_conceive}, conditions: {conditions}
+
+### Required Analysis
+Provide a JSON response with exactly these fields:
+{
+  "cycle_regularity": "regular|irregular|highly_irregular",
+  "average_cycle_length": number,
+  "cycle_length_std_dev": number,
+  "predicted_ovulation_day": number,
+  "fertile_window": {"start": number, "end": number},
+  "luteal_phase_adequate": boolean,
+  "average_luteal_phase": number,
+  "anomalies_detected": [string],
+  "confidence_score": number (0-1),
+  "evidence_basis": "string describing methodology",
+  "limitations": "string describing uncertainties",
+  "disclaimer": "string (use provided disclaimer)"
+}
+
+### Guidelines
+- Regular: cycle length variation ≤ 7 days
+- Irregular: variation 8-20 days
+- Highly irregular: variation > 20 days
+- Luteal phase adequate if ≥ 10 days
+- Fertile window: 5 days before ovulation through day of ovulation
+- Base predictions on average cycle length minus 14 days for ovulation
+- Note if insufficient data for reliable prediction

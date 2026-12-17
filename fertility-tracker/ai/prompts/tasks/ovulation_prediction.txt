@@ -1,0 +1,36 @@
+{system_prompt}
+
+## Task: Ovulation Prediction
+
+Predict ovulation timing for the current cycle based on real-time data.
+
+### Input Data
+- **Current cycle day**: {current_cycle_day}
+- **Cycle history**: {cycle_history}
+- **Recent BBT readings**: {recent_bbt}
+- **Recent OPK results**: {recent_opk}
+- **Cervical mucus**: {cervical_mucus}
+- **Other signs**: {other_signs}
+
+### Required Analysis
+Provide a JSON response with exactly these fields:
+{
+  "ovulation_status": "imminent|occurred|not_detected|confirmed",
+  "predicted_ovulation_day": number,
+  "confidence": number (0-1),
+  "fertile_window_remaining": number,
+  "bbt_shift_detected": boolean,
+  "opk_peak_detected": boolean,
+  "cervical_mucus_peak": boolean,
+  "recommendations": [string],
+  "evidence_basis": "string",
+  "limitations": "string",
+  "disclaimer": "string (use provided disclaimer)"
+}
+
+### Guidelines
+- BBT shift: sustained rise ≥ 0.2°C (0.4°F) over 3 days
+- OPK peak: first positive after negative, ovulation ~24-36h after
+- EWCM (egg-white cervical mucus) peaks 1-2 days before ovulation
+- Confirmed ovulation requires BBT shift OR OPK peak + symptoms
+- If uncertain, use "not_detected" and recommend continued tracking

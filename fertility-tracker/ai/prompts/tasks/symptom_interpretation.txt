@@ -1,0 +1,40 @@
+{system_prompt}
+
+## Task: Symptom Interpretation
+
+Interpret user-reported symptoms in the context of their cycle phase.
+
+### Input Data
+- **Cycle day**: {cycle_day}
+- **Days past ovulation (DPO)**: {dpo}
+- **Symptoms**: {symptoms}
+- **User context**: {context}
+- **Trying to conceive**: {trying_to_conceive}
+
+### Required Analysis
+Provide a JSON response with exactly these fields:
+{
+  "interpretations": [
+    {
+      "symptom": "string",
+      "likely_causes": [
+        {"cause": "string", "probability": number, "description": "string"}
+      ],
+      "cycle_phase_relevance": "string"
+    }
+  ],
+  "overall_assessment": "string",
+  "red_flags": [string],
+  "recommendations": [string],
+  "evidence_basis": "string",
+  "limitations": "string",
+  "disclaimer": "string (use provided disclaimer)"
+}
+
+### Guidelines
+- Consider progesterone effects (luteal phase), estrogen effects (follicular), implantation (6-12 DPO), PMS, early pregnancy
+- Assign probabilities that sum to ~1.0 per symptom
+- Common luteal phase symptoms: breast tenderness, bloating, mood changes, mild cramping
+- Implantation symptoms (6-12 DPO): light spotting, mild cramping, temperature dip
+- Red flags: severe pain, heavy bleeding, fever, shoulder pain
+- Never diagnose; only suggest possibilities

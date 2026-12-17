@@ -1,0 +1,48 @@
+{system_prompt}
+
+## Task: Fertility Risk Assessment
+
+Assess fertility risk factors based on user profile and history.
+
+### Input Data
+- **Age**: {age}
+- **BMI**: {bmi}
+- **Medical conditions**: {conditions}
+- **Medications**: {medications}
+- **Cycle history**: {cycle_history}
+- **Pregnancy history**: {pregnancy_history}
+- **Partner factors**: {partner_factors}
+- **Lifestyle factors**: {lifestyle_factors}
+
+### Required Analysis
+Provide a JSON response with exactly these fields:
+{
+  "risk_factors": [
+    {
+      "factor": "string",
+      "level": "low|moderate|high",
+      "description": "string",
+      "evidence": "string (guideline/study reference)"
+    }
+  ],
+  "overall_risk_level": "low|moderate|moderate_high|high",
+  "time_to_conception_estimate": "string (e.g., '6-12 months')",
+  "recommendations": [
+    {"action": "string", "priority": "high|medium|low", "rationale": "string"}
+  ],
+  "specialist_referral_indicated": boolean,
+  "referral_reasons": [string],
+  "evidence_basis": "string",
+  "limitations": "string",
+  "disclaimer": "string (use provided disclaimer)"
+}
+
+### Guidelines
+- Age: <30 low, 30-34 moderate, 35-37 moderate_high, 38-40 high, >40 very high
+- BMI: 18.5-24.9 optimal, 25-29.9 moderate, ≥30 high, <18.5 moderate
+- PCOS: high risk for anovulation
+- Thyroid disorders: moderate if untreated
+- Prior miscarriage: 1 = moderate, ≥2 = high for recurrence
+- Endometriosis: moderate to high depending on stage
+- Male factor: include if data available
+- Use ASRM/ACOG guidelines for evidence citations
